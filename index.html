@@ -1,132 +1,363 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>تشغيل الموتور درايفر L293D مع الأردوينو</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>دليل احترافي: L293D Motor Shield مع الأردوينو</title>
 
-  <!-- أيقونة مناسبة وجميلة -->
+  <!-- أيقونة SVG مرسومة تمثل موتور درايفر -->
   <link rel="icon" href="data:image/svg+xml,
-    %3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E
-    %3Ccircle cx='32' cy='32' r='30' fill='%2322c55e'/%3E
-    %3Ctext x='50%25' y='55%25' text-anchor='middle' font-size='28' fill='white'%3E⚙️%3C/text%3E
-    %3C/svg%3E" />
+  %3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E
+    %3Cdefs%3E
+      %3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop stop-color='%2316a34a'/%3E%3Cstop offset='1' stop-color='%2332cd72'/%3E%3C/linearGradient%3E
+    %3C/defs%3E
+    %3Crect x='2' y='2' width='60' height='60' rx='14' fill='%230b132a'/%3E
+    %3Crect x='14' y='18' width='36' height='28' rx='6' fill='url(%23g)' stroke='%23a7f3d0' stroke-width='1.4'/%3E
+    %3Ccircle cx='32' cy='32' r='4' fill='%230b132a' stroke='%23a7f3d0'/%3E
+    %3C!-- أرجل على الجانبين --%3E
+    %3Crect x='10' y='18' width='3' height='6' fill='%23a7f3d0'/%3E
+    %3Crect x='10' y='26' width='3' height='6' fill='%23a7f3d0'/%3E
+    %3Crect x='10' y='34' width='3' height='6' fill='%23a7f3d0'/%3E
+    %3Crect x='51' y='18' width='3' height='6' fill='%23a7f3d0'/%3E
+    %3Crect x='51' y='26' width='3' height='6' fill='%23a7f3d0'/%3E
+    %3Crect x='51' y='34' width='3' height='6' fill='%23a7f3d0'/%3E
+    %3Ctext x='32' y='56' text-anchor='middle' font-size='10' fill='%23a7f3d0'%3EL293D%3C/text%3E
+  %3C/svg%3E" />
+
+  <!-- سيتم حقن manifest ديناميكيًا -->
+  <link id="manifestLink" rel="manifest" href="">
 
   <style>
     :root {
-      --primary: rgba(34,197,94,0.6); /* أخضر زجاجي */
-      --accent: #22c55e;
-      --bg: #0f172a;
+      --bg: #0f172a;            /* خلفية */
+      --primary: rgba(34,197,94,0.25); /* زجاجي أخضر */
+      --accent: #22c55e;        /* أخضر عصري */
       --text: #e5e7eb;
-      --border: rgba(255,255,255,0.1);
+      --muted: #9ca3af;
+      --border: rgba(255,255,255,0.12);
+      --card: rgba(255,255,255,0.08);
     }
+    * { box-sizing: border-box; }
     body {
-      margin:0; font-family:"Tajawal",sans-serif;
-      background: var(--bg); color: var(--text);
+      margin: 0; background: radial-gradient(1200px 700px at 15% 10%, #0f1c44 0%, var(--bg) 50%, #060b1c 100%);
+      color: var(--text); font-family: "Tajawal", system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans Arabic", Arial, sans-serif;
     }
     header {
-      padding:12px; background:var(--primary); backdrop-filter:blur(8px);
-      display:flex; justify-content:space-between; align-items:center;
+      position: sticky; top: 0; z-index: 1000;
+      backdrop-filter: blur(12px);
+      background: linear-gradient(180deg, var(--primary), rgba(34,197,94,0.12));
+      border-bottom: 1px solid var(--border);
     }
-    h1 {margin:0; font-size:22px;}
-    .card {
-      background: rgba(255,255,255,0.05); border:1px solid var(--border);
-      border-radius:12px; padding:16px; margin:12px 0;
-      backdrop-filter: blur(6px);
+    .nav {
+      max-width: 1100px; margin: 0 auto; padding: 14px 18px;
+      display: flex; align-items: center; gap: 12px;
     }
-    pre {background:#0c1224; padding:12px; border-radius:8px; position:relative;}
-    .copy-btn {
-      position:absolute; top:8px; left:8px; background:var(--accent);
-      border:none; padding:6px 10px; border-radius:6px; cursor:pointer;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #16a34a, #32cd72);
+      box-shadow: 0 0 12px rgba(34,197,94,0.5), inset 0 0 10px rgba(255,255,255,0.15);
+      color: #0b132a; font-weight: 900; font-size: 12px;
     }
+    .nav a { color: var(--text); text-decoration: none; padding: 8px 12px; border-radius: 10px; }
+    .nav a:hover { background: rgba(34,197,94,0.15); }
+    .nav .actions { margin-inline-start: auto; display: flex; gap: 10px; }
     .btn {
-      background:var(--accent); color:#fff; border:none;
-      padding:8px 12px; border-radius:8px; cursor:pointer;
+      background: var(--accent); color: #081013; border: none; border-radius: 10px; padding: 8px 14px; font-weight: 700;
+      box-shadow: 0 6px 18px rgba(34,197,94,0.35); cursor: pointer; transition: transform 120ms, filter 200ms;
     }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    .btn.outline {
+      background: transparent; color: var(--accent);
+      border: 1px solid rgba(34,197,94,0.6); box-shadow: none;
+    }
+
+    main { max-width: 1100px; margin: 24px auto; padding: 0 18px; }
+    section { margin: 26px 0; scroll-margin-top: 90px; }
+    h1, h2, h3 { margin: 0 0 10px; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 22px; }
+    p { color: var(--muted); line-height: 1.9; }
+
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25); transition: transform 160ms, box-shadow 160ms, border-color 160ms;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px rgba(0,0,0,0.35); border-color: rgba(34,197,94,0.35); }
+    .meta { font-size: 13px; color: var(--muted); }
+
+    pre {
+      background: #0c1224; border: 1px solid var(--border); border-radius: 12px; padding: 12px; overflow: auto;
+      position: relative; box-shadow: inset 0 0 18px rgba(34,197,94,0.18);
+    }
+    .copy-btn {
+      position: absolute; top: 8px; left: 8px; background: var(--accent); color: #081013; border: none;
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-weight: 700;
+      box-shadow: 0 4px 12px rgba(34,197,94,0.35);
+    }
+    code { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #cde1ff; }
+
+    .badge { display:inline-block; padding:4px 8px; border-radius: 999px; background: rgba(34,197,94,0.2); border:1px solid var(--border); font-size:12px; color:#d1fae5; }
+    .media {
+      height: 140px; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.12);
+      display: grid; place-items: center; color: var(--muted); font-size: 14px;
+      background: repeating-linear-gradient(135deg, rgba(255,255,255,0.04) 0 10px, rgba(255,255,255,0.06) 10px 20px);
+    }
+
+    footer { margin-top: 32px; padding: 18px; border-top: 1px solid var(--border); color: var(--muted); text-align: center; }
   </style>
 </head>
 <body>
   <header>
-    <h1>🛠️ L293D Motor Shield مع الأردوينو</h1>
-    <button class="btn" id="themeBtn">تبديل الوضع</button>
+    <nav class="nav">
+      <div class="brand">
+        <div class="logo">L293D</div>
+        <div>
+          <div>دليل L293D Motor Shield</div>
+          <small class="meta">تصميم زجاجي عصري — قابل للتثبيت كـ PWA</small>
+        </div>
+      </div>
+      <a href="#overview">البدء</a>
+      <a href="#l293d">شيلد L293D</a>
+      <a href="#servo">سيرفو موتور</a>
+      <div class="actions">
+        <button class="btn outline" id="installBtn" disabled>تثبيت التطبيق</button>
+        <button class="btn" id="themeBtn">تبديل الثيم</button>
+      </div>
+    </nav>
   </header>
 
-  <main style="padding:16px;">
-    <div class="card">
-      <h2>🔌 التوصيل</h2>
-      <p>شيلد L293D يُركب مباشرة فوق الأردوينو UNO أو Mega بدون أسلاك إضافية:</p>
-      <ul>
-        <li>مخارج M1–M4 لتوصيل 4 محركات DC</li>
-        <li>مخارج خاصة لتوصيل 2 سيرفو موتور</li>
-        <li>دعم 2 موتور ستبر</li>
-        <li>مدخل طاقة خارجي (9–12V) لتغذية الموتورات</li>
-      </ul>
-    </div>
+  <main>
+    <!-- نظرة عامة -->
+    <section id="overview">
+      <h1>منصة تعليمية عملية للتحكم في الموتورات باستخدام شيلد L293D</h1>
+      <p>تعلم تركيب الشيلد مباشرة فوق الأردوينو، تغذية الموتورات بأمان، وبرمجة التحكم في الاتجاه والسرعة. الواجهة زجاجية عصرية مع ثيمات متعددة وزر تثبيت كتطبيق مستقل.</p>
+    </section>
 
-    <div class="card">
-      <h2>⚙️ مثال كود تشغيل موتور DC</h2>
-      <pre>
-        <button class="copy-btn" id="copyBtn">نسخ</button>
-        <code>
+    <!-- قسم L293D -->
+    <section id="l293d">
+      <h2>🛠️ L293D Motor Shield — التوصيل والبرمجة</h2>
+      <p class="meta">الشيلد يُركب مباشرة فوق الأردوينو UNO/Mega ويتيح تشغيل 4 محركات DC، 2 ستبر، و2 سيرفو.</p>
+
+      <div class="grid">
+        <div class="card">
+          <h3>🔌 التوصيل</h3>
+          <ul>
+            <li>بطاقات M1–M4: توصيل 4 محركات DC.</li>
+            <li>مخارج Servo1/Servo2: توصيل 2 سيرفو (إشارة + 5V + GND).</li>
+            <li>مدخل طاقة خارجي: 9–12V للموتورات (منفصل عن 5V للأردوينو).</li>
+            <li>تأكد من توحيد الأرضي بين مصادر الطاقة.</li>
+          </ul>
+          <div class="media">صورة توضيحية للشيلد مركب فوق الأردوينو</div>
+        </div>
+
+        <div class="card">
+          <h3>⚙️ مثال كود لمحرك DC باستخدام AFMotor</h3>
+          <pre>
+            <button class="copy-btn" id="copyDC">نسخ</button>
+            <code>
 #include &lt;AFMotor.h&gt;
 
 // تعريف الموتور الأول على منفذ M1
 AF_DCMotor motor1(1);
 
 void setup() {
-  motor1.setSpeed(200); // ضبط السرعة (0-255)
+  motor1.setSpeed(200); // السرعة: 0-255
 }
 
 void loop() {
-  motor1.run(FORWARD);  // تشغيل للأمام
+  motor1.run(FORWARD);  // أمام
   delay(2000);
 
-  motor1.run(BACKWARD); // تشغيل للخلف
+  motor1.run(BACKWARD); // خلف
   delay(2000);
 
   motor1.run(RELEASE);  // إيقاف
   delay(1000);
 }
-        </code>
-      </pre>
-    </div>
+            </code>
+          </pre>
+          <p class="meta"><span class="badge">ملاحظة</span> لضبط السرعة بنعومة، غيّر قيمة setSpeed أثناء التشغيل.</p>
+        </div>
 
-    <div class="card">
-      <h2>📚 المميزات</h2>
-      <ul>
-        <li>تشغيل 4 محركات DC</li>
-        <li>تشغيل 2 موتور ستبر</li>
-        <li>تشغيل 2 سيرفو موتور</li>
-        <li>سهولة التركيب (Plug & Play)</li>
-        <li>مكتبة جاهزة للتحكم (AFMotor)</li>
-      </ul>
-    </div>
+        <div class="card">
+          <h3>📚 المميزات السريعة</h3>
+          <ul>
+            <li>4 محركات DC + 2 ستبر + 2 سيرفو.</li>
+            <li>Plug & Play — تركيب مباشر فوق الأردوينو.</li>
+            <li>مكتبات جاهزة (AFMotor/Servo).</li>
+            <li>دعم تغذية خارجية للموتورات لثبات الأداء.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- قسم السيرفو -->
+    <section id="servo">
+      <h2>🔧 تشغيل سيرفو موتور عبر مخارج الشيلد</h2>
+      <p>وصل السيرفو في Servo1 أو Servo2 على الشيلد (إشارة/5V/GND). ثم استخدم مكتبة Servo للتحكم بالزاوية مباشرة.</p>
+
+      <div class="grid">
+        <div class="card">
+          <h3>🔌 التوصيل</h3>
+          <ul>
+            <li>Signal (عادة على دبوس 9 أو 10): إلى مدخل الإشارة للسيرفو.</li>
+            <li>5V: تغذية السيرفو.</li>
+            <li>GND: أرضي مشترك مع الأردوينو والشيلد.</li>
+          </ul>
+          <div class="media">Servo1/Servo2 موضحة على الشيلد</div>
+        </div>
+
+        <div class="card">
+          <h3>💻 كود السيرفو + شرح</h3>
+          <pre>
+            <button class="copy-btn" id="copyServo">نسخ</button>
+            <code>
+#include &lt;Servo.h&gt;   // مكتبة السيرفو
+
+Servo myServo;         // كائن السيرفو
+
+void setup() {
+  myServo.attach(9);   // ربط السيرفو بدبوس 9 (Servo1 على الشيلد)
+}
+
+void loop() {
+  myServo.write(0);    // زاوية 0°
+  delay(1000);
+
+  myServo.write(90);   // زاوية 90°
+  delay(1000);
+
+  myServo.write(180);  // زاوية 180°
+  delay(1000);
+}
+            </code>
+          </pre>
+          <ul>
+            <li><span class="badge">include</span> استدعاء مكتبة Servo للتحكم في الإشارة.</li>
+            <li><span class="badge">attach</span> ربط السيرفو بالدبوس المخصص على الشيلد.</li>
+            <li><span class="badge">write</span> إرسال زاوية مباشرة من 0 إلى 180 درجة.</li>
+            <li><span class="badge">delay</span> فاصل زمني لملاحظة الحركة.</li>
+          </ul>
+          <p class="meta">لتشغيل سيرفو ثانٍ: أنشئ كائنًا جديدًا وأرفقه مثلاً على الدبوس 10.</p>
+        </div>
+
+        <div class="card">
+          <h3>⚠️ نصائح عملية</h3>
+          <ul>
+            <li>استخدم تغذية مستقرة 5V للسيرفو، وتجنب سحب تيار كبير من USB فقط.</li>
+            <li>وحّد الأرضي بين تغذية الموتورات والسيرفو والأردوينو.</li>
+            <li>اختبر الحركة على زوايا صغيرة أولًا للتأكد من عدم اصطدام ميكانيكي.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      © 2025 — دليل L293D Motor Shield. واجهة زجاجية — قابل للتثبيت — ثيمات عصرية.
+    </footer>
   </main>
 
   <script>
-    // نسخ الكود
-    document.getElementById("copyBtn").onclick = () => {
-      const code = document.querySelector("pre code").innerText;
-      navigator.clipboard.writeText(code);
-      alert("تم نسخ الكود ✅");
-    };
-
-    // تبديل الثيمات
+    // تبديل الثيمات (5 أوضاع)
     const themes = [
-      {bg:"#0f172a",primary:"rgba(34,197,94,0.6)",accent:"#22c55e"}, // أخضر زجاجي
-      {bg:"#1e3a8a",primary:"rgba(30,58,138,0.6)",accent:"#3b82f6"}, // أزرق داكن
-      {bg:"#111827",primary:"rgba(249,115,22,0.6)",accent:"#f97316"}, // برتقالي نيون
-      {bg:"#0f0f1a",primary:"rgba(168,85,247,0.6)",accent:"#a855f7"}, // بنفسجي
-      {bg:"#0a0a0a",primary:"rgba(107,114,128,0.6)",accent:"#9ca3af"}  // رمادي داكن
+      {bg:"#0f172a", primary:"rgba(34,197,94,0.25)", accent:"#22c55e"}, // أخضر زجاجي
+      {bg:"#1e3a8a", primary:"rgba(30,58,138,0.25)", accent:"#3b82f6"}, // أزرق نيون
+      {bg:"#111827", primary:"rgba(249,115,22,0.22)", accent:"#f97316"}, // برتقالي نيون
+      {bg:"#0f0f1a", primary:"rgba(168,85,247,0.25)", accent:"#a855f7"}, // بنفسجي
+      {bg:"#0a0a0a", primary:"rgba(107,114,128,0.22)", accent:"#9ca3af"}  // رمادي داكن
     ];
     let current = 0;
-    document.getElementById("themeBtn").onclick = () => {
-      current = (current+1)%themes.length;
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      current = (current + 1) % themes.length;
       const t = themes[current];
-      document.documentElement.style.setProperty("--bg",t.bg);
-      document.documentElement.style.setProperty("--primary",t.primary);
-      document.documentElement.style.setProperty("--accent",t.accent);
+      document.documentElement.style.setProperty("--bg", t.bg);
+      document.documentElement.style.setProperty("--primary", t.primary);
+      document.documentElement.style.setProperty("--accent", t.accent);
+    });
+
+    // زر نسخ الأكواد
+    function bindCopy(id, selector) {
+      document.getElementById(id).addEventListener("click", () => {
+        const code = document.querySelector(selector).innerText.trim();
+        navigator.clipboard.writeText(code).then(() => {
+          const btn = document.getElementById(id);
+          const old = btn.textContent;
+          btn.textContent = "تم النسخ ✓";
+          setTimeout(() => btn.textContent = old, 1200);
+        });
+      });
+    }
+    bindCopy("copyDC", "#copyDC ~ code");
+    bindCopy("copyServo", "#copyServo ~ code");
+
+    // PWA: manifest + service worker
+    const svgIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop stop-color='%2316a34a'/%3E%3Cstop offset='1' stop-color='%2332cd72'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='20' y='20' width='472' height='472' rx='80' fill='%230b132a'/%3E%3Crect x='120' y='160' width='272' height='192' rx='24' fill='url(%23g)' stroke='%23a7f3d0' stroke-width='6'/%3E%3Ccircle cx='256' cy='256' r='28' fill='%230b132a' stroke='%23a7f3d0' stroke-width='6'/%3E%3Crect x='96' y='160' width='18' height='36' fill='%23a7f3d0'/%3E%3Crect x='96' y='216' width='18' height='36' fill='%23a7f3d0'/%3E%3Crect x='96' y='272' width='18' height='36' fill='%23a7f3d0'/%3E%3Crect x='398' y='160' width='18' height='36' fill='%23a7f3d0'/%3E%3Crect x='398' y='216' width='18' height='36' fill='%23a7f3d0'/%3E%3Crect x='398' y='272' width='18' height='36' fill='%23a7f3d0'/%3E%3Ctext x='256' y='430' text-anchor='middle' font-family='Tajawal, Arial' font-size='44' fill='%23a7f3d0'%3EL293D%3C/text%3E%3C/svg%3E";
+
+    const manifest = {
+      name: "دليل L293D Motor Shield",
+      short_name: "L293D Guide",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0b132a",
+      theme_color: "#22c55e",
+      icons: [
+        { src: svgIcon, sizes: "192x192", type: "image/svg+xml" },
+        { src: svgIcon, sizes: "512x512", type: "image/svg+xml" }
+      ]
     };
+    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+    const manifestURL = URL.createObjectURL(manifestBlob);
+    document.getElementById("manifestLink").setAttribute("href", manifestURL);
+
+    // Minimal service worker (cache-then-network)
+    const swCode = `
+      const CACHE = 'l293d-guide-v1';
+      const CORE = ['./'];
+      self.addEventListener('install', (e) => {
+        e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)));
+        self.skipWaiting();
+      });
+      self.addEventListener('activate', (e) => { self.clients.claim(); });
+      self.addEventListener('fetch', (e) => {
+        const url = new URL(e.request.url);
+        if (url.origin === location.origin) {
+          e.respondWith(
+            caches.match(e.request).then(r => r || fetch(e.request).then(resp => {
+              const copy = resp.clone();
+              caches.open(CACHE).then(c => c.put(e.request, copy));
+              return resp;
+            }).catch(() => caches.match('./')))
+          );
+        }
+      });
+    `;
+    const swBlob = new Blob([swCode], { type: "text/javascript" });
+    const swURL = URL.createObjectURL(swBlob);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register(swURL).then(() => {
+        const installBtn = document.getElementById('installBtn');
+        installBtn.disabled = true; // سيُفعّل بعد حدث beforeinstallprompt
+      }).catch(console.error);
+    }
+
+    // Install prompt
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('installBtn');
+      btn.disabled = false;
+      btn.textContent = 'تثبيت التطبيق';
+    });
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+    });
   </script>
 </body>
 </html>
