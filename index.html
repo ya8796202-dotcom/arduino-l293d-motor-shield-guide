@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تشغيل الموتور درايفر L293D مع الأردوينو</title>
+
+  <!-- أيقونة مناسبة وجميلة -->
+  <link rel="icon" href="data:image/svg+xml,
+    %3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E
+    %3Ccircle cx='32' cy='32' r='30' fill='%2322c55e'/%3E
+    %3Ctext x='50%25' y='55%25' text-anchor='middle' font-size='28' fill='white'%3E⚙️%3C/text%3E
+    %3C/svg%3E" />
+
+  <style>
+    :root {
+      --primary: rgba(34,197,94,0.6); /* أخضر زجاجي */
+      --accent: #22c55e;
+      --bg: #0f172a;
+      --text: #e5e7eb;
+      --border: rgba(255,255,255,0.1);
+    }
+    body {
+      margin:0; font-family:"Tajawal",sans-serif;
+      background: var(--bg); color: var(--text);
+    }
+    header {
+      padding:12px; background:var(--primary); backdrop-filter:blur(8px);
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    h1 {margin:0; font-size:22px;}
+    .card {
+      background: rgba(255,255,255,0.05); border:1px solid var(--border);
+      border-radius:12px; padding:16px; margin:12px 0;
+      backdrop-filter: blur(6px);
+    }
+    pre {background:#0c1224; padding:12px; border-radius:8px; position:relative;}
+    .copy-btn {
+      position:absolute; top:8px; left:8px; background:var(--accent);
+      border:none; padding:6px 10px; border-radius:6px; cursor:pointer;
+    }
+    .btn {
+      background:var(--accent); color:#fff; border:none;
+      padding:8px 12px; border-radius:8px; cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🛠️ L293D Motor Shield مع الأردوينو</h1>
+    <button class="btn" id="themeBtn">تبديل الوضع</button>
+  </header>
+
+  <main style="padding:16px;">
+    <div class="card">
+      <h2>🔌 التوصيل</h2>
+      <p>شيلد L293D يُركب مباشرة فوق الأردوينو UNO أو Mega بدون أسلاك إضافية:</p>
+      <ul>
+        <li>مخارج M1–M4 لتوصيل 4 محركات DC</li>
+        <li>مخارج خاصة لتوصيل 2 سيرفو موتور</li>
+        <li>دعم 2 موتور ستبر</li>
+        <li>مدخل طاقة خارجي (9–12V) لتغذية الموتورات</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>⚙️ مثال كود تشغيل موتور DC</h2>
+      <pre>
+        <button class="copy-btn" id="copyBtn">نسخ</button>
+        <code>
+#include &lt;AFMotor.h&gt;
+
+// تعريف الموتور الأول على منفذ M1
+AF_DCMotor motor1(1);
+
+void setup() {
+  motor1.setSpeed(200); // ضبط السرعة (0-255)
+}
+
+void loop() {
+  motor1.run(FORWARD);  // تشغيل للأمام
+  delay(2000);
+
+  motor1.run(BACKWARD); // تشغيل للخلف
+  delay(2000);
+
+  motor1.run(RELEASE);  // إيقاف
+  delay(1000);
+}
+        </code>
+      </pre>
+    </div>
+
+    <div class="card">
+      <h2>📚 المميزات</h2>
+      <ul>
+        <li>تشغيل 4 محركات DC</li>
+        <li>تشغيل 2 موتور ستبر</li>
+        <li>تشغيل 2 سيرفو موتور</li>
+        <li>سهولة التركيب (Plug & Play)</li>
+        <li>مكتبة جاهزة للتحكم (AFMotor)</li>
+      </ul>
+    </div>
+  </main>
+
+  <script>
+    // نسخ الكود
+    document.getElementById("copyBtn").onclick = () => {
+      const code = document.querySelector("pre code").innerText;
+      navigator.clipboard.writeText(code);
+      alert("تم نسخ الكود ✅");
+    };
+
+    // تبديل الثيمات
+    const themes = [
+      {bg:"#0f172a",primary:"rgba(34,197,94,0.6)",accent:"#22c55e"}, // أخضر زجاجي
+      {bg:"#1e3a8a",primary:"rgba(30,58,138,0.6)",accent:"#3b82f6"}, // أزرق داكن
+      {bg:"#111827",primary:"rgba(249,115,22,0.6)",accent:"#f97316"}, // برتقالي نيون
+      {bg:"#0f0f1a",primary:"rgba(168,85,247,0.6)",accent:"#a855f7"}, // بنفسجي
+      {bg:"#0a0a0a",primary:"rgba(107,114,128,0.6)",accent:"#9ca3af"}  // رمادي داكن
+    ];
+    let current = 0;
+    document.getElementById("themeBtn").onclick = () => {
+      current = (current+1)%themes.length;
+      const t = themes[current];
+      document.documentElement.style.setProperty("--bg",t.bg);
+      document.documentElement.style.setProperty("--primary",t.primary);
+      document.documentElement.style.setProperty("--accent",t.accent);
+    };
+  </script>
+</body>
+</html>
